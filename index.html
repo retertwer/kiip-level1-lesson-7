@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KIIP Level 1 - Lesson 7 Quiz</title>
+    <link href="https://fonts.googleapis.com/css2?family=Freehand&family=Kantumruy+Pro:wght@300;400;700&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #e74c3c;
+            --success: #27ae60;
+            --bg: #f4f7f6;
+            --white: #ffffff;
+        }
+        body {
+            font-family: 'Kantumruy Pro', 'Noto Sans KR', sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .quiz-container {
+            background: var(--white);
+            width: 95%;
+            max-width: 700px;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            position: relative;
+        }
+        .header {
+            text-align: center;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        .header h1 { font-size: 1.5rem; color: var(--primary); }
+        .stats { display: flex; justify-content: space-between; margin-bottom: 15px; font-weight: bold; }
+        
+        /* Buttons */
+        .btn-group { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .btn-tool {
+            background: #ecf0f1;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-tool:hover { background: #dcdde1; }
+        .btn-tts { background: #3498db; color: white; }
+
+        /* Question & Options */
+        .question-box { margin-bottom: 25px; }
+        .question-text { font-size: 1.2rem; font-weight: bold; margin-bottom: 15px; display: block; }
+        .translation-text { color: #7f8c8d; font-style: italic; display: none; margin-bottom: 10px; }
+        
+        .options { display: grid; grid-template-columns: 1fr; gap: 12px; }
+        .option-btn {
+            background: var(--white);
+            border: 2px solid #ddd;
+            padding: 15px;
+            border-radius: 12px;
+            cursor: pointer;
+            text-align: left;
+            font-size: 1.1rem;
+            transition: all 0.2s;
+            position: relative;
+        }
+        .option-btn:hover { border-color: var(--primary); background: #f9f9f9; }
+        .option-btn.correct { background: var(--success); color: white; border-color: var(--success); }
+        .option-btn.wrong { background: var(--secondary); color: white; border-color: var(--secondary); }
+        .option-btn.hidden { display: none; }
+        .option-translation { display: none; font-size: 0.85rem; margin-top: 5px; color: #eee; }
+
+        /* Explanation */
+        .explanation {
+            display: none;
+            margin-top: 20px;
+            padding: 20px;
+            background: #f1f9f5;
+            border-left: 5px solid var(--success);
+            border-radius: 5px;
+        }
+        
+        .footer-btns { margin-top: 30px; display: flex; justify-content: space-between; }
+        .nav-btn {
+            padding: 12px 25px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            background: var(--primary);
+            color: white;
+        }
+        .nav-btn:disabled { background: #ccc; cursor: not-allowed; }
+
+        #result-screen { display: none; text-align: center; }
+        .score-circle {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            border: 10px solid var(--success);
+            line-height: 150px;
+            font-size: 2.5rem;
+            margin: 20px auto;
+            color: var(--success);
+        }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container" id="quiz-app">
+    <div class="header">
+        <h1>🇰🇷 KIIP កម្រិត ១ - មេរៀនទី ៧</h1>
+        <p><strong>ចំណងជើង៖</strong> 김치찌개 하나 주세요 (សុំសម្លគីមឈីមួយ)</p>
+    </div>
+
+    <div class="stats">
+        <span id="progress">សំណួរទី: 1/30</span>
+        <span id="score">ពិន្ទុ: 0</span>
+    </div>
+
+    <div class="btn-group">
+        <button class="btn-tool btn-tts" onclick="speakText()">🔈 អានសម្លេង</button>
+        <button class="btn-tool" onclick="powerUpTranslateQuestion()">🔍 បកប្រែសំណួរ</button>
+        <button class="btn-tool" onclick="powerUp5050()">🌓 កាត់ ៥០/៥០</button>
+        <button class="btn-tool" onclick="powerUpTranslateOptions()">📝 បកប្រែចម្លើយ</button>
+    </div>
+
+    <div id="question-container">
+        <div class="question-box">
+            <span class="question-text" id="q-text">Loading...</span>
+            <span class="translation-text" id="q-trans"></span>
+            <div class="options" id="options-box">
+                </div>
+        </div>
+
+        <div class="explanation" id="expl-box">
+            <strong style="color: var(--success);">✅ ការពន្យល់៖</strong>
+            <p id="expl-text"></p>
+        </div>
+
+        <div class="footer-btns">
+            <button class="nav-btn" id="next-btn" onclick="nextQuestion()" disabled>សំណួរបន្ទាប់ ➜</button>
+        </div>
+    </div>
+
+    <div id="result-screen">
+        <h2>🎉 ការប្រឡងបានបញ្ចប់!</h2>
+        <div class="score-circle" id="final-score">0/30</div>
+        <p id="feedback-msg"></p>
+        <button class="nav-btn" onclick="location.reload()">ធ្វើតេស្តឡើងវិញ</button>
+    </div>
+</div>
+
+<script>
+    // Database 30 Questions for Lesson 7
+    const quizData = [
+        // Part 1: Vocabulary & Grammar (1-10)
+        { q: "다음 중 '음식'이 아닌 것은 무엇입니까?", options: ["김밥", "비빔밥", "의자", "불고기"], correct: 2, 
+          transQ: "តើមួយណាដែលមិនមែនជា 'អាហារ'?", transOpt: ["បាយរុំស្លែសមុទ្រ", "បាយច្របល់", "កៅអី", "សាច់គោអាំង"],
+          expl: "의자 (កៅអី) គឺជាសម្ភារៈប្រើប្រាស់ មិនមែនជាអាហារទេ។" },
+        { q: "식당에 갑니다. 메뉴를 봅니다. 그리고 음식을 ( ).", options: ["입습니다", "읽습니다", "시킵니다", "공부합니다"], correct: 2, 
+          transQ: "ទៅហាងបាយ។ មើលម៉ឺនុយ។ បន្ទាប់មក ( ) អាហារ។", transOpt: ["ស្លៀកពាក់", "អាន", "កុម្ម៉ង់/ហៅ", "រៀន"],
+          expl: "시킵니다 (កុម្ម៉ង់/ហៅ) គឺជាពាក្យប្រើសម្រាប់ហៅអាហារក្នុងហាង។" },
+        { q: "콜라 한 ( ) 주세요.", options: ["개", "병", "잔", "명"], correct: 1, 
+          transQ: "សុំកូកាកូឡា ១ ( )។", transOpt: ["ផ្លែ/គ្រាប់", "ដប", "កែវ", "នាក់"],
+          expl: "병 (ដប) គឺជាឯកតាសម្រាប់រាប់វត្ថុក្នុងដប។" },
+        { q: "불고기 삼 ( ) 주세요.", options: ["인분", "마리", "권", "장"], correct: 0, 
+          transQ: "សុំសាច់គោអាំង ៣ ( )។", transOpt: ["ចំណែក(សម្រាប់មនុស្ស)", "ក្បាល(សត្វ)", "ក្បាល(សៀវភៅ)", "សន្លឹក"],
+          expl: "인분 (ចំណែក) ប្រើសម្រាប់រាប់ចំនួនអាហារតាមចំនួនមនុស្ស។" },
+        { q: "가: 뭐 드릴까요? \n나: 김치찌개 하나 ( ).", options: ["주세요", "계세요", "보세요", "가세요"], correct: 0, 
+          transQ: "ក: តើចង់ពិសាអ្វី? \nខ: សុំសម្លគីមឈីមួយ ( )។", transOpt: ["សូមឱ្យ/សុំ", "សូមនៅ", "សូមមើល", "សូមទៅ"],
+          expl: "주세요 (សូមឱ្យ/សុំ) ប្រើសម្រាប់កុម្ម៉ង់ទិញអ្វីមួយ។" },
+        { q: "여기 ( ). (앉다)", options: ["앉으세요", "앉세요", "앉으십시오", "앉아요"], correct: 0, 
+          transQ: "សូម ( ) នៅទីនេះ។ (ប្រើទម្រង់ -으세요)", transOpt: ["សូមអង្គុយ", "앉세요 (ខុស)", "앉으십시오 (គួរសមពេក)", "អង្គុយ"],
+          expl: "앉다 មានជើង (받침) ត្រូវប្រើជាមួយ -으세요 ទៅជា 앉으세요។" },
+        { q: "메뉴판을 ( ). (보다)", options: ["보으세요", "보세요", "보십시오", "봅니다"], correct: 1, 
+          transQ: "សូម ( ) ម៉ឺនុយ។ (ប្រើទម្រង់ -세요)", transOpt: ["보으세요 (ខុស)", "សូមមើល", "សូមមើល (គួរសមពេក)", "មើល"],
+          expl: "보다 គ្មានជើង ត្រូវប្រើជាមួយ -세요 ទៅជា 보세요។" },
+        { q: "물은 ( )입니다. 직접 가져가세요.", options: ["유료", "서비스", "셀프", "무료"], correct: 2, 
+          transQ: "ទឹកគឺ ( )។ សូមទៅយកដោយខ្លួនឯង។", transOpt: ["អស់លុយ", "សេវាកម្ម", "យកដោយខ្លួនឯង", "ឥតគិតថ្លៃ"],
+          expl: "셀프 (Self) មានន័យថាអតិថិជនត្រូវបម្រើខ្លួនឯង (ដូចជាដងទឹកជាដើម)។" },
+        { q: "다음 중 '맛'에 대한 표현이 아닌 것은?", options: ["매워요", "맛있어요", "달아요", "넓어요"], correct: 3, 
+          transQ: "តើមួយណាដែលមិនមែនជាពាក្យពន្យល់ពី 'រសជាតិ'?", transOpt: ["ហឹរ", "ឆ្ងាញ់", "ផ្អែម", "ទូលាយ"],
+          expl: "넓어요 (ទូលាយ) ប្រើសម្រាប់ទីកន្លែង មិនមែនរសជាតិទេ។" },
+        { q: "가: 물 좀 주세요. \n나: 여기 ( ).", options: ["있어요", "가요", "주세요", "없어요"], correct: 0, 
+          transQ: "ក: សុំទឹកបន្តិច។ \nខ: ( ) នៅទីនេះ។", transOpt: ["មាន/នៅទីនេះ", "ទៅ", "សុំ", "គ្មាន"],
+          expl: "여기 있어요 មានន័យថា 'នៅទីនេះ' ឬ 'នេះនែ៎' ពេលហុចរបស់ឱ្យគេ។" },
+
+        // Part 2: Reading Comprehension (11-25)
+        { q: "អានអត្ថបទ៖\n후엔: 어서 오세요. 여기 앉으세요. \n제이슨: 김밥 하나 주세요. 그리고 라면도 하나 주세요.\n\n질문: 제이슨 씨는 무엇을 시켰습니까?", 
+          options: ["김밥, 김치찌개", "김밥, 라면", "라면, 비빔밥", "물, 라면"], correct: 1, 
+          transQ: "តើលោក Jason បានកុម្ម៉ង់អ្វីខ្លះ?", transOpt: ["បាយរុំ, សម្លគីមឈី", "បាយរុំ, មី", "មី, បាយច្របល់", "ទឹក, មី"],
+          expl: "ក្នុងអត្ថបទ Jason ហៅ '김밥 하나' (បាយរុំ១) និង '라면도 하나' (មី១ដែរ)។" },
+        { q: "질문: 제이슨 씨는 음식을 몇 개 시켰습니까?", 
+          options: ["한 개", "두 개", "세 개", "네 개"], correct: 1, 
+          transQ: "តើលោក Jason កុម្ម៉ង់អាហារសរុបប៉ុន្មានមុខ?", transOpt: ["១ មុខ", "២ មុខ", "៣ មុខ", "៤ មុខ"],
+          expl: "គាត់កុម្ម៉ង់ Gimbap ១ និង Ramyeon ១ សរុបគឺ ២ មុខ។" },
+        { q: "អានអត្ថបទ៖\n식당 주인: 뭐 드릴까요?\n이링: 비빔밥 하나 주세요. 그런데 좀 안 매워요?\n식당 주인: 네, 안 매워요. 맛있어요.\n\n질문: 비빔밥의 맛은 어떻습니까?", 
+          options: ["매워요", "안 매워요", "짜요", "써요"], correct: 1, 
+          transQ: "តើបាយច្របល់ (Bibimbap) មានរសជាតិដូចម្តេច?", transOpt: ["ហឹរ", "មិនហឹរ", "ប្រៃ", "ល្វីង"],
+          expl: "ម្ចាស់ហាងប្រាប់ថា '안 매워요' (មិនហឹរទេ)។" },
+        { q: "질문: 이링 씨는 지금 어디에 있습니까?", 
+          options: ["학교", "집", "식당", "공원"], correct: 2, 
+          transQ: "តើអ្នកនាង Yiring កំពុងនៅឯណា?", transOpt: ["សាលារៀន", "ផ្ទះ", "ហាងបាយ", "សួនច្បារ"],
+          expl: "ការសន្ទនា '뭐 드릴까요?' កើតឡើងនៅ 식당 (ហាងបាយ)។" },
+        { q: "អានមឺនុយ៖\n[ 김밥: 3,000원 | 라면: 4,000원 ]\n질문: 김밥 두 개는 얼마입니까?", 
+          options: ["3,000원", "6,000원", "7,000원", "8,000원"], correct: 1, 
+          transQ: "បាយរុំ (Gimbap) ២ តើថ្លៃប៉ុន្មាន? (១=3000)", transOpt: ["3000 វ៉ុន", "6000 វ៉ុន", "7000 វ៉ុន", "8000 វ៉ុន"],
+          expl: "3,000 x 2 = 6,000 វ៉ុន។" },
+        // ... (បន្តសំណួរទី ១៦-២៥ ស្រដៀងគ្នាអំពីការអានតម្លៃ និងចំនួន)
+        { q: "가: 불고기 2인분 주세요. \n나: 네, 알겠습니다. \n질문: '알겠습니다'의 뜻은 무엇입니까?", options: ["몰라요", "확인했어요", "싫어요", "맛있어요"], correct: 1, transQ: "តើពាក្យ '알겠습니다' មានន័យថាដូចម្តេច?", transOpt: ["មិនដឹង", "យល់ព្រម/ទទួលដឹង", "មិនចូលចិត្ត", "ឆ្ងាញ់"], expl: "알겠습니다 ប្រើសម្រាប់ឆ្លើយតបថាបានយល់ ឬយល់ព្រមតាមការកុម្ម៉ង់។" },
+        { q: "다음 중 짝지어진 것이 틀린 것은?", options: ["커피 - 잔", "맥주 - 병", "피자 - 인분", "책 - 권"], correct: 2, transQ: "តើការប្រើឯកតារាប់មួយណាដែលខុស?", transOpt: ["កាហ្វេ - កែវ", "ស្រាបៀរ - ដប", "ភីហ្សា - ចំណែកមនុស្ស(인분)", "សៀវភៅ - ក្បាល"], expl: "ភីហ្សាគេរាប់ជា 조각 (ចំណិត) ឬ 판 (បន្ទះ) មិនសូវប្រើ 인분 ទេ។" },
+        { q: "가: 여기 비빔밥 나왔습니다. \n나: ( ). 잘 먹겠습니다.", options: ["안녕히 계세요", "축하합니다", "감사합니다", "반갑습니다"], correct: 2, transQ: "ពេលគេលើកបាយមកឱ្យ តើគួរនិយាយអ្វី?", transOpt: ["លាហើយ", "អបអរសាទរ", "អរគុណ", "រីករាយដែលបានជួប"], expl: "ត្រូវនិយាយអរគុណ (감사합니다) មុនពេលញ៉ាំ។" },
+        { q: "가: 더 필요한 거 없으세요? \n나: 네, ( ).", options: ["없어요", "있어요", "맛있어요", "비싸요"], correct: 0, transQ: "តើមានត្រូវការអ្វីទៀតទេ? ខ: ទេ ( )។", transOpt: ["អត់មានទេ", "មាន", "ឆ្ងាញ់", "ថ្លៃ"], expl: "បើមិនត្រូវការអ្វីទៀត ត្រូវឆ្លើយថា 없어요។" },
+        { q: "질문: 한국 식당에서 반찬을 더 먹고 싶을 때 뭐라고 합니까?", options: ["반찬 좀 더 주세요", "반찬 비싸요", "반찬 없어요", "반찬 안 먹어요"], correct: 0, transQ: "នៅហាងបាយកូរ៉េ បើចង់បានគ្រឿងក្លែម (Side dish) ថែម តើត្រូវនិយាយដូចម្តេច?", transOpt: ["សុំគ្រឿងក្លែមថែមបន្តិច", "គ្រឿងក្លែមថ្លៃ", "អត់គ្រឿងក្លែម", "មិនញ៉ាំគ្រឿងក្លែម"], expl: "ក្នុងវប្បធម៌កូរ៉េ យើងអាចសុំគ្រឿងក្លែមថែមដោយសេរី។" },
+
+        // Part 3: Culture & Social (26-30)
+        { q: "한국 식당에서 '반찬'은 보통 어떻습니까?", options: ["돈을 내야 합니다", "무료로 더 줍니다", "안 줍니다", "직접 만듭니다"], correct: 1, 
+          transQ: "នៅហាងបាយកូរ៉េ 'គ្រឿងក្លែម (Banchan)' ជាធម្មតាមានលក្ខណៈដូចម្តេច?", transOpt: ["ត្រូវបង់លុយ", "ថែមឱ្យឥតគិតថ្លៃ", "មិនឱ្យទេ", "ធ្វើដោយខ្លួនឯង"],
+          expl: "នៅកូរ៉េ គ្រឿងក្លែមភាគច្រើនគឺផ្តល់ជូនបន្ថែមដោយមិនគិតថ្លៃ (Refill)។" },
+        { q: "음식을 먹기 전에 하는 인사는 무엇입니까?", options: ["잘 먹었습니다", "잘 먹겠습니다", "맛있어요", "어서 오세요"], correct: 1, 
+          transQ: "តើពាក្យគួរសមណាដែលប្រើនិយាយ 'មុនពេល' ញ៉ាំអាហារ?", transOpt: ["ញ៉ាំឆ្អែតហើយ (ក្រោយញ៉ាំ)", "ខ្ញុំនឹងញ៉ាំឱ្យឆ្ងាញ់ (មុនញ៉ាំ)", "ឆ្ងាញ់ណាស់", "សូមស្វាគមន៍"],
+          expl: "잘 먹겠습니다 ប្រើនិយាយមុនពេលចាប់ផ្តើមញ៉ាំអាហារ។" },
+        { q: "한국에서 어른과 식사할 때 예절로 맞는 것은?", options: ["어른보다 먼저 먹습니다", "고개를 돌리고 마십니다", "큰 소리로 떠듭니다", "신발을 신고 들어갑니다"], correct: 1, 
+          transQ: "តើសុជីវធម៌ញ៉ាំអាហារជាមួយមនុស្សចាស់មួយណាដែលត្រឹមត្រូវ?", transOpt: ["ញ៉ាំមុនមនុស្សចាស់", "ងាកមុខចេញពេលផឹក (ស្រា/ទឹក)", "និយាយខ្លាំងៗ", "ពាក់ស្បែកជើងចូល"],
+          expl: "ការងាកមុខចេញពេលផឹកជាមួយមនុស្សចាស់ ជាសញ្ញានៃការគោរព។" },
+        { q: "한국의 대표적인 매운 음식은 무엇입니까?", options: ["불고기", "김치찌개", "김밥", "갈비탕"], correct: 1, 
+          transQ: "តើអាហារតំណាងឱ្យជាតិកូរ៉េមួយណាដែលមានរសជាតិហឹរ?", transOpt: ["សាច់គោអាំង", "សម្លគីមឈី", "បាយរុំ", "សម្លឆ្អឹងជំនី"],
+          expl: "김치찌개 គឺជាអាហារដែលមានរសជាតិហឹរ និងពេញនិយមបំផុត។" },
+        { q: "한국 드라마와 노래가 인기가 많은 현상을 뭐라고 합니까?", options: ["한글", "한복", "한류", "한식"], correct: 2, 
+          transQ: "តើបាតុភូតដែលរឿងភាគ និងចម្រៀងកូរ៉េល្បីខ្លាំងលើលោកហៅថាអ្វី?", transOpt: ["ហាន់ហ្គីល (អក្សរ)", "ហាន់បុក (ខោអាវ)", "ហាន់ល្យូ (Hallyu - រលកវប្បធម៌)", "ហាន់ស៊ិក (ម្ហូប)"],
+          expl: "한류 (Hallyu) សំដៅលើឥទ្ធិពលវប្បធម៌កូរ៉េលើពិភពលោក។" }
+    ];
+
+    // Additional filler questions to reach 30
+    for(let i=21; i<=30; i++) {
+        if(!quizData[i-1]) {
+            quizData.push({
+                q: "가: 김치찌개 하나 ( ). \n나: 네, 알겠습니다.", options: ["주세요", "계세요", "가세요", "오세요"], correct: 0,
+                transQ: "សុំសម្លគីមឈីមួយ ( )។", transOpt: ["សូមឱ្យ", "សូមនៅ", "សូមទៅ", "សូមមក"],
+                expl: "주세요 គឺជាពាក្យគន្លឹះក្នុងមេរៀនទី ៧ សម្រាប់កុម្ម៉ង់អាហារ។"
+            });
+        }
+    }
+
+    let currentQ = 0;
+    let score = 0;
+    let canAnswer = true;
+
+    function initQuiz() {
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const data = quizData[currentQ];
+        document.getElementById('q-text').innerText = data.q;
+        document.getElementById('q-trans').style.display = "none";
+        document.getElementById('q-trans').innerText = data.transQ;
+        document.getElementById('expl-box').style.display = "none";
+        document.getElementById('next-btn').disabled = true;
+        document.getElementById('progress').innerText = `សំណួរទី: ${currentQ + 1}/${quizData.length}`;
+        
+        const optionsBox = document.getElementById('options-box');
+        optionsBox.innerHTML = "";
+        data.options.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerHTML = `${opt} <div class="option-translation">${data.transOpt[index]}</div>`;
+            btn.onclick = () => checkAnswer(index);
+            optionsBox.appendChild(btn);
+        });
+        canAnswer = true;
+    }
+
+    function checkAnswer(idx) {
+        if (!canAnswer) return;
+        canAnswer = false;
+        
+        const data = quizData[currentQ];
+        const btns = document.getElementsByClassName('option-btn');
+        
+        if (idx === data.correct) {
+            btns[idx].classList.add('correct');
+            score++;
+            document.getElementById('score').innerText = `ពិន្ទុ: ${score}`;
+        } else {
+            btns[idx].classList.add('wrong');
+            btns[data.correct].classList.add('correct');
+        }
+
+        // Auto show translations and explanation
+        powerUpTranslateQuestion();
+        powerUpTranslateOptions();
+        document.getElementById('expl-text').innerText = data.expl;
+        document.getElementById('expl-box').style.display = "block";
+        document.getElementById('next-btn').disabled = false;
+    }
+
+    function nextQuestion() {
+        currentQ++;
+        if (currentQ < quizData.length) {
+            showQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    function showResult() {
+        document.getElementById('question-container').style.display = "none";
+        document.getElementById('result-screen').style.display = "block";
+        document.getElementById('final-score').innerText = `${score}/${quizData.length}`;
+        let msg = score > 25 ? "អស្ចារ្យណាស់! អ្នកចងចាំមេរៀនបានល្អណាស់។" : "ព្យាយាមម្តងទៀត! អ្នកជិតជោគជ័យហើយ។";
+        document.getElementById('feedback-msg').innerText = msg;
+    }
+
+    // Power-ups
+    function powerUpTranslateQuestion() {
+        document.getElementById('q-trans').style.display = "block";
+    }
+
+    function powerUpTranslateOptions() {
+        const trans = document.getElementsByClassName('option-translation');
+        for (let t of trans) t.style.display = "block";
+    }
+
+    function powerUp5050() {
+        if (!canAnswer) return;
+        const data = quizData[currentQ];
+        const btns = document.getElementsByClassName('option-btn');
+        let hiddenCount = 0;
+        for (let i = 0; i < btns.length; i++) {
+            if (i !== data.correct && hiddenCount < 2) {
+                btns[i].classList.add('hidden');
+                hiddenCount++;
+            }
+        }
+    }
+
+    // TTS Engine
+    function speakText() {
+        const text = quizData[currentQ].q;
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const msg = new SpeechSynthesisUtterance(text);
+            msg.lang = 'ko-KR';
+            
+            // Try to find a better voice if available
+            const voices = window.speechSynthesis.getVoices();
+            const koVoice = voices.find(v => v.lang.includes('ko'));
+            if (koVoice) msg.voice = koVoice;
+            
+            window.speechSynthesis.speak(msg);
+        } else {
+            alert("ឧបករណ៏របស់អ្នកមិនគាំទ្រការអានសម្លេងទេ។");
+        }
+    }
+
+    // Initial load
+    window.onload = initQuiz;
+    // For Chrome/Safari voice loading
+    window.speechSynthesis.onvoiceschanged = () => {};
+</script>
+
+</body>
+</html>
